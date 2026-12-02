@@ -1786,6 +1786,63 @@ event_route[sipdump:msg] {
 }
 ```
 
+## SIPREC Module
+
+### $siprec(name)
+
+Variables of the **siprec** module, which records calls with SIPREC.
+
+The following names set parts of the recording metadata, and are
+read-write. Set them before calling `siprec_start_recording()`; they apply
+to the next recording started for the same message.
+
+- `caller`, `callee` - XML content of a participant element, or the
+    participant element itself, whose `participant_id` is then kept. If
+    not set, the participant is a `nameID` built from the From header
+    (caller) or the To header (callee)
+- `extensiondata` - XML to put in the `extensiondata` element, which is
+    left out if not set
+- `session_id` - `session_id` of the recorded session, a random UUID if
+    not set
+
+The values must be strings. Assigning `$null` or an empty string leaves a
+field blank. In `event_route[siprec:failed]` these variables return what
+the failed attempt used, and a retry keeps those not assigned again.
+
+The following names describe the failed attempt. They are read-only,
+available in `event_route[siprec:failed]`, and `$null` elsewhere.
+
+- `status` - SIP status code, 408 if there was no reply
+- `reason` - reason phrase
+- `timeout` - 1 if there was no reply, 0 otherwise
+- `uri` - URI of the recording server
+- `nexthop` - next hop used to reach it
+- `callid` - Call-ID of the failed recording session
+- `attempt` - number of the failed attempt, starting with 1
+
+Example of setting the metadata:
+
+``` c
+$siprec(session_id) = $uuid(g);
+$siprec(caller) = "<nameID aor='sip:alice@example.com'><name>Alice</name></nameID>";
+siprec_start_recording("sip:rec@recorder1.example.com", "", "");
+```
+
+Example of failing over to another recording server:
+
+``` c
+event_route[siprec:failed] {
+    xlog("L_WARN", "recording at $siprec(uri) failed:"
+            " $siprec(status) $siprec(reason)\n");
+    if ($siprec(attempt) == 1) {
+        siprec_start_recording("sip:rec@recorder2.example.com", "", "");
+    }
+}
+```
+
+The XML values can also be built with the `$xml()` variable of the
+**xmlops** module.
+
 ## SIPTRACE Module
 
 ### $siptrace(name)
@@ -2412,7 +2469,7 @@ The **name** can be:
 - branch_route - returns the name of the currently set branch_route
 - failure_route - returns the name of the currenty set failure_route
 - onreply_route - returns the name of the currently set onreply_route
-- branch_failure_route - returns the name of the currently set 
+- branch_failure_route - returns the name of the currently set
     branch_failure_route
 
 Note: the pair (id_index,id_label) uniquely identifies a transaction.
