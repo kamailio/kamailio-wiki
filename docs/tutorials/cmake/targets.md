@@ -23,6 +23,13 @@ Use `make target_name` to execute the desired target in the build folder. `cmake
   - **dbschema_[db_name]_clean**: Cleans the generated schema for one database.
 - **dbschema_clean**: Cleans up the database schema for all databases used by Kamailio that are enabled in the configuration (`db_*` modules).
 
+### Database documentation
+
+- **dbschema_docbook_xml**: Generates the database DocBook chapters from `src/lib/srdb1/schema/kamailio-*.xml` and assembles them into `<build>/doc/databases/kamailio/tables.xml`. Equivalent to `make docbook-xml` in the old Makefiles. Requires `xsltproc`.
+- **dbschema_docbook_html**: Renders the combined DocBook document into `<build>/doc/databases/kamailio/tables.html`. Depends on `dbschema_docbook_xml`. Requires `xsltproc`.
+
+  _Note: these targets are only created when `xsltproc` is found at configure time, and they are not part of the default `all` target._
+
 ## Install Targets
 
 - **install**: Installs the built components to the specified directory.
