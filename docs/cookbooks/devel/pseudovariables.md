@@ -3299,6 +3299,87 @@ if (isRPDATA()) {
 }
 ```
 
+### $cpim(key)
+
+Read-only. Extracts fields from a `message/cpim` SIP body
+([RFC 3862](https://www.rfc-editor.org/rfc/rfc3862.html)) or from text
+supplied to `cpim_parse()`, for example the body of an MSRP SEND.
+The explicit source remains in use while the same SIP message or
+non-SIP route event is processed. The next message or event uses its
+own SIP body again unless `cpim_parse()` supplies another source.
+
+Returns `$null` when the source is unavailable, the requested header is
+absent, or the requested value cannot be extracted. A document with an
+empty IMDN Message-ID header makes `cpim_parse()` fail and all named
+field keys return `$null`, including from, to and body. Direct h=name
+and ch=name lookups can still return individual headers from that SIP
+body; they do not perform this field validation.
+
+A failed `cpim_parse()` leaves the source unavailable for the current
+message or event, so every key returns `$null` then. This interface
+extracts supported fields; it does not validate every CPIM extension or
+the encapsulated content.
+
+The key can be:
+
+- from, to - URI from the first From or To header, without the display
+    name or angle brackets
+- datetime - value of the DateTime message header
+- message_id - Message-ID in the `urn:ietf:params:imdn` namespace
+    ([RFC 5438](https://www.rfc-editor.org/rfc/rfc5438.html)), regardless
+    of the namespace prefix used in the document
+- message_id_xml - the same Message-ID with `&`, `<` and `>` escaped
+    as XML entities for use in an IMDN message-id element
+- disposition - value of the IMDN Disposition-Notification header
+- notify - integer bit mask of the requested notifications: 1 for
+    positive-delivery, 2 for negative-delivery, 4 for display and 8 for
+    processing; combine the bits with bitwise OR. Zero is valid and
+    means no recognized notification was requested
+- content_type - Content-Type of the encapsulated content
+- content_disposition - Content-Disposition of the encapsulated content
+- encoding - Content-Transfer-Encoding of the encapsulated content
+- body - raw encapsulated content; an empty body is valid. Transfer
+    encoding and character set conversion are not performed; handle
+    them before using this value as a UTF-8 SMS payload
+- h=name - first matching CPIM message header value. Message header
+    names are case sensitive (RFC 3862 section 3.1). An unprefixed
+    name, such as `h=Subject`, selects a header in the CPIM core
+    namespace. A prefixed name is matched by namespace: `h=imdn.Message-ID`
+    always selects `urn:ietf:params:imdn`, regardless of the prefix in
+    the document; other prefixes use their document declarations
+- ch=name - first matching encapsulated content header value, for
+    example `ch=Content-Length`; names are case insensitive
+
+MIME continuation lines in content_type, content_disposition, encoding
+and ch=name values are unfolded. Unfolded values and message_id_xml
+must fit in the core PV buffer, including the terminating NUL, as
+configured by `pv_buffer_size`; otherwise the result is `$null` and a
+debug message records the limit. The raw body is not copied into that
+buffer. When reading a SIP body, the core applies the SIP Content-Length
+or the datagram boundary if that header is absent; stream transports
+require Content-Length (RFC 3261 section 18.3).
+
+Examples:
+
+``` c
+# Read CPIM directly from a received SIP MESSAGE body.
+if (is_method("MESSAGE") && $cpim(content_type) != $null) {
+    xlog("L_DBG", "CPIM content type=$cpim(content_type), notify=$cpim(notify)\n");
+}
+```
+
+``` c
+# An MSRP body is an explicit CPIM source for this event.
+event_route[msrp:frame-in] {
+    if (cpim_parse("$msrp(body)")) {
+        xlog("L_DBG", "CPIM content type=$cpim(content_type)\n");
+    }
+}
+```
+
+See the SMSOPS module guide for `cpim_parse()`, `cpim_build()` and
+`imdn_build()`, including their KEMI exports.
+
 ## SIPT Module
 
 ### $sipt(calling_party_number.presentation) / $sipt_presentation
