@@ -126,7 +126,10 @@ The `name` can be:
 - `otcpid` - outbound tcp connection id
 
 The PV can take an index to access a specific branch:
-`$(branch(name)[index])`
+
+``` c
+$(branch(name)[index])
+```
 
 Example:
 
@@ -368,7 +371,7 @@ Return `\t`.
 
 ### $Es - Space
 
-Return ` `. <!-- markdownlint-disable MD038 -->
+Return a single space character.
 
 ### $Ec - Comma
 
