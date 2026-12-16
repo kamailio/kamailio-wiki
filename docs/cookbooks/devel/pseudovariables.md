@@ -3188,6 +3188,117 @@ matched using $msrp(transid). Available without a received frame.
 Check the send function return value separately: a generated ID does
 not establish successful sending or delivery.
 
+## SMSOPS Module
+
+The variables of the smsops module give access to an SMS carried in
+a SIP MESSAGE (3GPP TS 24.341, RP layer of TS 24.011, TP layer of
+TS 23.040). Reading $rpdata(key) and $tpdu(key) returns the values of
+the received message; setting them fills the message that $smsbody
+builds. `$rpdata(all) = $null;` (or `$tpdu(all)`) resets the values
+to be sent.
+
+### $smsack
+
+The body of an RP-ACK for the received RP-DATA.
+
+### $smsbody
+
+The body of the RP message built from the values set in $rpdata(key)
+and $tpdu(key) (for example an RP-DATA with an SMS-DELIVER, or an
+RP-ACK/RP-ERROR when $rpdata(type) is 3 or 5).
+
+### $smsparts
+
+Read-only. The number of short messages the text set in $tpdu(payload)
+needs when it is sent as a concatenated short message
+(TS 23.040 9.2.3.24.1); see $tpdu(part).
+
+### $rpdata(key)
+
+RP layer (TS 24.011). The key can be:
+
+- all - all values (reset with $null)
+- type - message type: 0/1 RP-DATA, 2/3 RP-ACK, 4/5 RP-ERROR, 6 RP-SMMA
+- reference - RP message reference
+- originator - RP originator address
+- destination - RP destination address
+- origen_flags, destination_flags - type of number and numbering
+    plan of the addresses
+- cause - cause value of an RP-ERROR, for example 22 "memory capacity
+    exceeded"
+
+### $tpdu(key)
+
+TP layer (TS 23.040). For GSM 7 bit and UCS2 text, payload is UTF-8
+and conversion follows coding (TS 23.038). For the 8 bit alphabet,
+payload contains raw bytes and no text conversion is performed.
+The key can be:
+
+- all - all values (reset with $null)
+- type - message type indicator (TP-MTI)
+- flags - the flags of the first octet, for example 0x40 user data
+    header indicator
+- reference - message reference (TP-MR); of an SMS-STATUS-REPORT, the
+    reference of the message it reports on
+- origen, destination - originating and destination address;
+    alphanumeric addresses (type of number 5, for example origen_flags
+    208) are GSM 7 bit text of up to 11 characters, in UTF-8
+- origen_flags, destination_flags - type of number and numbering plan
+- protocol - protocol identifier (TP-PID)
+- coding - data coding scheme (TP-DCS); a coding with message class 0,
+    for example 16 or 24, makes a message that is shown at once ("flash")
+- alphabet - read only: 0 GSM 7 bit, 1 8 bit data, 2 UCS2
+- class - read only: message class 0 to 3, -1 for none
+- validity - validity period (TP-VP)
+- scts - service centre time stamp in seconds since the epoch; not set
+    or 0 when sending: now
+- payload - decoded text in UTF-8 for GSM 7 bit/UCS2, or raw bytes for
+    the 8 bit alphabet; use ud/udl when forwarding the wire
+    representation unchanged, including its user data header
+- ud, udl - the user data as hex digits (user data header included) and
+    its length field, both as on the wire; when ud is set, $smsbody
+    carries these octets unchanged instead of payload (copy bit 0x40 of
+    flags along with them), which forwards any content: every part of a
+    long message, any alphabet, port addressed and binary messages
+- udh - the elements of the user data header as hex digits
+    (identifier, length, data; repeated). Read: as received. Set:
+    further elements $smsbody writes after its own, for example port
+    addressing; at most 139 octets, the whole header has to fit into the
+    140 octets of user data
+- mp_id, mp_parts, mp_part_num - reference number, number of parts and
+    part number of a concatenated short message; for sending, mp_id
+    above 255 uses the element with a 16 bit reference
+- part - write only: the part (from 1 to $smsparts) of a long text
+    that $smsbody builds; a character is never cut in two
+- single_shift, locking_shift - national language identifier
+    (TS 23.038 6.2.1.2.4) of the single shift and the locking shift table
+    of a 7 bit text, 0 for none: 1 Turkish, 2 Spanish (single shift
+    only), 3 Portuguese, 4 Bengali, 5 Gujarati, 6 Hindi, 7 Kannada,
+    8 Malayalam, 9 Oriya, 10 Punjabi, 11 Tamil, 12 Telugu, 13 Urdu
+- auto_alphabet - write only: when 1 and the text has characters the
+    7 bit alphabet in use does not have, $smsbody sends it as UCS2 and
+    changes the data coding scheme, keeping the message class
+- mms - 1 when more messages are waiting for the receiver
+    (TP-More-Messages-to-Send); set it to 1 to say so in $smsbody
+- command, number - read only, of an SMS-COMMAND (type 2 with
+    $rpdata(type) 0): the command type (0 enquiry, 1 cancel status report
+    request, 2 delete, 3 enable status report request) and the message
+    number; destination is the recipient of that message, ud the command
+    data
+- fcs - failure cause (TP-FCS) of the report inside an RP-ERROR, 0 when
+    there is none; when set, an RP-ERROR built by $smsbody carries a
+    submit report with this failure cause
+- discharge, status - of an SMS-STATUS-REPORT (type 2 with
+    $rpdata(type) 1): the time of the outcome (seconds since the epoch)
+    and the outcome, for example 0 "received" or 70 "validity period
+    expired"; scts is the time the message was submitted
+
+``` c
+if (isRPDATA()) {
+    xlog("SMS from $tpdu(origen) to $tpdu(destination): $tpdu(payload)\n");
+}
+```
+
 ## SIPT Module
 
 ### $sipt(calling_party_number.presentation) / $sipt_presentation
