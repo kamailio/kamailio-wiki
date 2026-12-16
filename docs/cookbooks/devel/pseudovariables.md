@@ -2495,7 +2495,7 @@ The **name** can be:
 
 ### $uac_req(key)
 
-- used to build the input for uac_send_req() function of UAC module
+- used to build the input for uac_req_send() function of UAC module
 
 The key can be:
 
@@ -2513,7 +2513,17 @@ The key can be:
 - sock - local socket to be used for sending (proto:address:port)
 - callid - SIP-Call-ID of the generated request (by default, a call-id
     is generated)
-- cseqno - CSeq number to be used if greater than 0
+- cseqno - CSeq number to be used if greater than 0; with ftag set,
+    the default is 10 when no positive value is supplied
+- ftag - From tag of the generated request; when set, the request
+    belongs to the dialog given by callid (required then), ftag, ttag and
+    cseqno (RFC 3261 12.2.1.1), e.g., a request within a dialog; without
+    it, tags are generated
+- ttag - To tag of the dialog (used only with ftag)
+- route - route set of the dialog, as the comma separated values of a
+    Route header field in their order (used only with ftag); tm builds
+    the Request-URI, the Route headers and the next hop from it and the
+    remote target in ruri, also for a strict routing first hop
 - fr_timeout - fr_timeout value for the local transaction of the uac request
 - fr_inv_timeout - fr_inv_timeout value for the local INVITE transaction of the uac request
 - all - alias useful to reset all fields - $uac_req(all) = $null;
