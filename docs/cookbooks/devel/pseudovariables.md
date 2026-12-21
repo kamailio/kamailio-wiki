@@ -1473,8 +1473,17 @@ The key can be:
     available
 - flags - flags set internally when executing event_route
     'dispatcher:dst-up' or 'dispatcher:dst-down'
-- uri - the URI address of the record triggering the event route
-- setid - (or group) the set id of the record triggering the event route
+- uri - the URI address of the record triggering the event route, or of
+    the destination being probed by keepalive
+- setid - (or group) the set id of the record triggering the event route,
+    or of the destination being probed by keepalive
+- attrs - the attributes of the record triggering the event route.
+    or of the destination being probed by keepalive
+
+The keepalive requests are sent by the tm module, therefore
+`event_route[tm:local-request]` is executed for them. Inside it,
+`$dsv(uri)`, `$dsv(setid)` and `$dsv(attrs)` return the URI, the set id
+and the attributes of the destination being probed.
 
 ## $dsg(key) - Dispatcher group attributes
 
