@@ -16,6 +16,12 @@ source code repository.*
 
 ## New in existing Modules
 
+### dispatcher
+
+- `$dsv(attrs)` returns the attributes of the destination;
+- `$dsv(uri)`, `$dsv(setid)` and `$dsv(attrs)` are available in
+  `event_route[tm:local-request]` for keepalive requests
+
 ### ims_dialog
 
 - ``dbg_list`` module parameter to print internal debug information related to dialogs
