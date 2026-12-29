@@ -1,6 +1,6 @@
 # hg_malloc Memory Manager
 
-Last checked: `e7dca78ed8` (6.2.0-dev)
+Last checked: `cb71564b9d` (6.2.0-pre0)
 
 Source: `src/core/mem/hg_malloc.c`, `src/core/mem/memcore.h`. The full
 description is `src/core/mem/Readme.hg_malloc.md` in the source tree.
@@ -49,6 +49,24 @@ header are refused and logged with `LM_CRIT`. With `mem_safety=0` the
 process aborts on the first error; otherwise the error is counted
 (`errors=` in the status output) and the cell leaks rather than being
 reused.
+
+With MEMDBG (the default) the report also names the caller, and for a
+double free where the memory was freed first.
+
+## Looking at a running Kamailio
+
+- `core.hg_status` returns the shm figures: the bytes in use and their
+  peak, the free bytes, the errors, the failed allocations, and the blocks
+  and cells of every size class in use.
+- With MEMDBG the memory summary (`mem_summary`) and `mod.mem_stats` list
+  the live allocations by the place in the code that made them. They hold
+  the arena lock while they walk the arena.
+
+For example:
+
+``` shell
+kamcmd core.hg_status
+```
 
 ## What it does not do
 
